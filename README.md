@@ -13,7 +13,8 @@ framework, not a passive overlay.
 4. Apply configured effects: overlays, flags/timers, PluginBridge calls,
    keyboard/mouse actions, delayed effects, and optional disconnect actions.
 5. Persist profiles/rules locally and isolate compilation/runtime failures per
-   rule. Detach callbacks and clear state on reload/dispose.
+   rule. The rule editor offers source autocomplete. Detach callbacks and clear
+   state on reload/dispose.
 
 PoE2-specific behavior includes the two-flask model and data-driven ailment
 names. Review every profile before enabling: user rules can send input.
