@@ -17,6 +17,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Scripting;
 using Microsoft.CodeAnalysis.Scripting.Hosting;
 using Newtonsoft.Json;
+using ReAgent.Autocomplete;
 using ReAgent.SideEffects;
 using ReAgent.State;
 using static ExileCore2.Shared.Nodes.HotkeyNodeV2;
@@ -65,22 +66,11 @@ public class Rule
     public string RuleSource;
     public RuleActionType Type = RuleActionType.Key;
 
-    public Keys? Key
-    {
-        get
-        {
-            return KeyV2 switch { { Key: { } k } => k, _ => null };
-        }
-        set
-        {
-            KeyV2 = value switch { null => null, { } k => new HotkeyNodeValue(k) };
-        }
-    }
-
-    public bool ShouldSerializeKey() => false;
-
     public HotkeyNodeValue KeyV2 = new HotkeyNodeValue(Keys.D0);
+    private HotkeyNodeV2 _keyNode;
     public int SyntaxVersion;
+    [JsonIgnore]
+    private long? _sourceDirtySinceMs;
     private Lazy<(Func<RuleState, IEnumerable<ISideEffect>> Func, string Exception)> _compilationResult;
     private AssemblyLoadContext _assemblyLoadContext;
     private string _lastException;
@@ -108,10 +98,12 @@ public class Rule
                 {
                     case RuleActionType.Key:
                         KeyV2 = new HotkeyNodeValue(Keys.D0);
+                        _keyNode = null;
                         break;
                     case RuleActionType.SingleSideEffect:
                     case RuleActionType.MultipleSideEffects:
                         KeyV2 = null;
+                        _keyNode = null;
                         break;
                 }
 
@@ -129,10 +121,11 @@ public class Rule
             var key = KeyV2;
             if (expand)
             {
-                var hotkeyNode = new HotkeyNodeV2(key) { AllowControllerKeys = true };
-                if (hotkeyNode.DrawPickerButton($"Key {key}"))
+                _keyNode ??= new HotkeyNodeV2(key) { AllowControllerKeys = true };
+                if (_keyNode.DrawPickerButton($"Key {key}"))
                 {
-                    KeyV2 = hotkeyNode.Value;
+                    KeyV2 = _keyNode.Value;
+                    _keyNode = null;
                 }
             }
             else
@@ -153,12 +146,16 @@ public class Rule
                 ResetFunction();
             }
 
-            if (ImGui.InputTextMultiline(
-                    "##ruleSource",
-                    ref RuleSource,
-                    10000,
-                    new Vector2(ImGui.GetContentRegionAvail().X, ImGui.CalcTextSize($"^{RuleSource}_").Y + ImGui.GetTextLineHeight())))
+            // Recompilation is debounced: compiling per keystroke makes v2 (a full Roslyn script
+            // compile) lag visibly while typing, and flashes bogus errors for incomplete text.
+            if (RuleSourceEditor.Draw("##ruleSource", ref RuleSource, state, SyntaxVersion, Type))
             {
+                _sourceDirtySinceMs = Environment.TickCount64;
+            }
+
+            if (_sourceDirtySinceMs is { } dirtySince && Environment.TickCount64 - dirtySince > 400)
+            {
+                _sourceDirtySinceMs = null;
                 ResetFunction();
             }
         }

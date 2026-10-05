@@ -22,6 +22,7 @@ public class RuleInternalState
     public bool AccessForbidden { get; set; }
     public RuleGroup CurrentGroup { get; private set; } = new("");
 
+    public bool InputElementActive { get; set; }
     public bool ChatTitlePanelVisible { get; set; }
 
     public bool LeftPanelVisible { get; set; }
