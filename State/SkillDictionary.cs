@@ -100,13 +100,15 @@ public class SkillDictionary
             skill.CooldownInfo?.SkillCooldowns.Select(c => c.Remaining).ToList() ?? [],
             (float)skill.CastTime.TotalSeconds,
             skill.TotalUses,
-            _glory.Value.GetValueOrDefault(skill.Address)?.Glory ?? 0f,
             new Lazy<List<MonsterInfo>>(() => skill.DeployedObjects.Select(d => d?.Entity)
                     .Where(e => e != null)
                     .Select(e => new MonsterInfo(controller, e))
                     .ToList(),
                 LazyThreadSafetyMode.None),
-            new Lazy<StatDictionary>(() => new StatDictionary(skill.Stats), LazyThreadSafetyMode.None));
+            new Lazy<StatDictionary>(() => new StatDictionary(skill.Stats), LazyThreadSafetyMode.None))
+        {
+            GloryFunc = new Lazy<float>(() => _glory.Value.GetValueOrDefault(skill.Address)?.Glory ?? 0f, LazyThreadSafetyMode.None)
+        };
     }
 
     [Api]
