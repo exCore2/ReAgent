@@ -31,5 +31,9 @@ public record SkillInfo(
     public StatDictionary Stats => StatsFunc.Value;
     private Lazy<List<MonsterInfo>> DeployedEntitiesFunc { get; init; } = DeployedEntitiesFunc;
 
+    [Api]
+    public float Glory => GloryFunc?.Value ?? 0f;
+    internal Lazy<float> GloryFunc { get; init; }
+
     public static SkillInfo Empty(string name) => new SkillInfo(name, 0, 0, false, false, false, 0, 0, 0, 0, 0, 0f, 0, [], 0f, 0, new Lazy<List<MonsterInfo>>([]), new Lazy<StatDictionary>(new StatDictionary([])));
 }

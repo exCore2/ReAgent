@@ -16,6 +16,7 @@ public class SkillDictionary
     private readonly Lazy<PoolInfo> _poolInfo;
     private readonly GameController _controller;
     private readonly Lazy<List<SkillInfo>> _allSkills;
+    private readonly Lazy<Dictionary<long, GlorySkillInfo>> _glory;
 
     private record struct PoolInfo(int ManaPool, int HpPoll, int EsPool);
 
@@ -23,6 +24,10 @@ public class SkillDictionary
     {
         _controller = controller;
         _actor = new Lazy<Actor>(() => entity?.GetComponent<Actor>(), LazyThreadSafetyMode.None);
+        _glory = new Lazy<Dictionary<long, GlorySkillInfo>>(() =>
+            entity != null && entity.TryGetHashComponent<GloryComponent>(out var glory)
+                ? glory.GloryBySkillAddress.Values.DistinctBy(x => x.SkillAddress).ToDictionary(x => x.SkillAddress)
+                : [], LazyThreadSafetyMode.None);
 
         _poolInfo = new Lazy<PoolInfo>(() =>
         {
@@ -73,7 +78,7 @@ public class SkillDictionary
         }, LazyThreadSafetyMode.None);
     }
 
-    private static SkillInfo CreateSkillInfo(ActorSkill skill, GameController controller, int currentManaPool, int currentHpPool, int currentEsPool)
+    private SkillInfo CreateSkillInfo(ActorSkill skill, GameController controller, int currentManaPool, int currentHpPool, int currentEsPool)
     {
         return new SkillInfo(skill.Name,
             skill.Id,
@@ -100,7 +105,10 @@ public class SkillDictionary
                     .Select(e => new MonsterInfo(controller, e))
                     .ToList(),
                 LazyThreadSafetyMode.None),
-            new Lazy<StatDictionary>(() => new StatDictionary(skill.Stats), LazyThreadSafetyMode.None));
+            new Lazy<StatDictionary>(() => new StatDictionary(skill.Stats), LazyThreadSafetyMode.None))
+        {
+            GloryFunc = new Lazy<float>(() => _glory.Value.GetValueOrDefault(skill.Address)?.Glory ?? 0f, LazyThreadSafetyMode.None)
+        };
     }
 
     [Api]
